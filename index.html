@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>精听工作台</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="examples.js"></script>
+  <script defer src="cet6-practice.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand"><span class="brand-mark" data-icon="headphones"></span><div><strong>精听工作台</strong><small>LISTEN CLOSELY</small></div></div>
+    <button class="import" id="add"><span data-icon="plus"></span>导入语料</button>
+    <div class="library-heading"><span>语料库</span><span id="count"></span></div>
+    <div class="filters" id="filters" aria-label="筛选语料"></div>
+    <nav id="library" aria-label="语料库"></nav>
+    <div class="side-footer"><span data-icon="hard-drive"></span><div><strong>本地工作区</strong><small>语料与练习保存于此浏览器</small></div></div>
+  </aside>
+  <main>
+    <header class="top"><div><span data-icon="headphones"></span> 听力练习 <span class="slash">/</span> <strong>逐句精听</strong></div><button class="plain" id="help"><span data-icon="keyboard"></span> 快捷键</button></header>
+    <div class="workspace">
+      <section class="intro" aria-labelledby="title">
+        <div><div class="eyebrow" id="meta"></div><h1 id="title"></h1><p id="subtitle"></p><button class="plain quiz-open" id="open-quiz" hidden><span data-icon="list"></span><span id="quiz-label"></span></button></div>
+        <div class="step-progress"><strong id="progress"></strong><small>句已掌握</small><progress id="progress-bar" value="0" max="1"></progress></div>
+      </section>
+      <section class="player" aria-label="音频播放器">
+        <div class="player-top"><div><span class="player-symbol" data-icon="audio"></span><strong>音频播放器</strong></div><button class="playing-mode" id="mode-label" title="切换整段与单句播放"></button></div>
+        <div class="wave-area" id="wave" aria-hidden="true"></div>
+        <input type="range" id="seek" min="0" max="1" step=".01" value="0" aria-label="播放进度">
+        <div class="times"><span id="elapsed">00:00</span><span id="duration">00:00</span></div>
+        <div class="transport">
+          <button id="repeat" class="player-button" aria-pressed="false"><span data-icon="repeat"></span><span>单句循环</span></button>
+          <div class="play-group">
+            <button id="previous" class="player-button icon-btn" aria-label="上一句" data-icon="previous"></button>
+            <button id="play" class="play icon-btn" aria-label="播放" data-icon="play"></button>
+            <button id="next" class="player-button icon-btn" aria-label="下一句" data-icon="next"></button>
+          </div>
+          <label class="speed" aria-label="播放速度"><select id="speed" aria-label="播放速度"><option value=".65">0.65×</option><option value=".8">0.8×</option><option value="1" selected>1.0×</option><option value="1.15">1.15×</option><option value="1.3">1.3×</option></select></label>
+        </div>
+        <audio id="audio" preload="metadata"></audio>
+      </section>
+      <div class="practice">
+        <section class="panel sentences" aria-labelledby="sentence-heading">
+          <div class="panel-heading"><div><span data-icon="list"></span><h2 id="sentence-heading">句子列表</h2></div><span id="sentence-count" class="soft"></span></div>
+          <div id="sentences"></div>
+        </section>
+        <section class="panel exercise" aria-labelledby="practice-heading">
+          <div class="panel-heading"><div><span data-icon="pen"></span><h2 id="practice-heading">练习区</h2></div><span class="soft" id="position"></span></div>
+          <div class="tabs" aria-label="练习模式" id="tabs">
+            <button data-mode="listen"><span data-icon="headphones"></span>盲听</button><button data-mode="write"><span data-icon="pen"></span>听写填空</button><button data-mode="read"><span data-icon="book"></span>对照跟读</button>
+          </div>
+          <div class="practice-body">
+            <div id="listen-pane" class="listen-pane">
+              <span class="listen-mark" data-icon="audio"></span>
+              <h3>先听懂这一句</h3>
+              <p>播放当前句，尝试复述听到的内容。</p>
+              <button id="play-line" class="primary"><span data-icon="play"></span> 播放本句</button>
+            </div>
+            <div id="write-pane" hidden>
+              <p id="gap-instructions">蓝色词帮你定位。听录音，填出横线上的词。</p>
+              <div id="gap-sentence" class="gap-sentence" lang="en" role="group" aria-label="句子填空" aria-describedby="gap-instructions"></div>
+              <details id="previous-draft" class="previous-draft" hidden><summary>查看旧版听写草稿</summary><p lang="en"></p></details>
+              <div class="write-actions"><button id="check" class="primary">核对填空</button><button id="write-play" class="plain"><span data-icon="play"></span>播放本句</button></div>
+              <div id="comparison" class="comparison" aria-live="polite" hidden></div>
+            </div>
+            <div id="read-pane" hidden>
+              <p id="original" class="original" lang="en"></p>
+              <button class="plain" id="toggle-translation" aria-expanded="false">显示译文</button>
+              <p id="translation" class="translation" hidden></p>
+              <div class="write-actions"><button id="shadow" class="primary"><span data-icon="repeat"></span>循环跟读</button></div>
+            </div>
+          </div>
+          <div class="exercise-footer">
+            <button class="plain" id="master"><span data-icon="check"></span><span id="master-text">标为已掌握</span></button>
+            <button class="plain" id="next-practice">下一句 <span data-icon="arrow"></span></button>
+          </div>
+        </section>
+      </div>
+      <p class="status" id="status" role="status"></p>
+    </div>
+  </main>
+</div>
+
+<dialog id="import-dialog">
+  <form id="import-form">
+    <div class="dialog-head"><h2>导入一段语料</h2><button type="button" class="plain icon-btn" data-close aria-label="关闭" data-icon="close"></button></div>
+    <p class="form-intro">每个条目对应一段对话、短文或讲座。整套录音可重复选择，用起止时间截取各段。</p>
+    <label>标题<input id="import-title" required maxlength="100" placeholder="如 2025 年 12 月 · 第一套 · 长对话 1"></label>
+    <label>题型<select id="import-type"><option>长对话</option><option>短文</option><option>讲座</option></select></label>
+    <label>本地音频<input id="import-audio" type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac" required></label>
+    <details><summary>使用整套录音时指定本段的起止时间</summary><div class="range-fields"><label>开始（秒）<input id="clip-start" type="number" min="0" step="any" placeholder="0"></label><label>结束（秒）<input id="clip-end" type="number" min="0" step="any" placeholder="音频结尾"></label></div></details>
+    <label>原文或字幕文件（选填）<input id="import-text" type="file" accept=".txt,.srt,.vtt"></label>
+    <label>也可以粘贴原文<textarea id="import-paste" rows="4" placeholder="每行一句。纯文本导入后可边听边标时间。"></textarea></label>
+    <p class="form-note">字幕时间以所选音频为准。自动使用区间内的字幕。</p>
+    <p id="import-error" class="error" role="status"></p>
+    <div class="form-footer"><button type="button" class="plain" data-close>取消</button><button type="submit" class="primary">导入语料</button></div>
+  </form>
+</dialog>
+
+<dialog id="timing-dialog">
+  <div class="dialog-head"><h2>标记句子时间</h2><button class="plain icon-btn" data-close aria-label="关闭" data-icon="close"></button></div>
+  <p class="form-intro">拖动下方播放器找到句子边界，用「取播放位置」填入起止时间。时间按整条录音显示。</p>
+  <audio id="timing-audio" controls preload="metadata"></audio>
+  <p id="timing-clip" class="form-note"></p>
+  <div class="timing-navigation"><button id="timing-prev" class="plain">上一句</button><span id="timing-position"></span><button id="timing-next" class="plain">下一句</button></div>
+  <p id="timing-text" lang="en"></p>
+  <form id="timing-form">
+    <div class="range-fields">
+      <label>开始（秒）<input id="timing-start" required type="number" step="any" min="0"><button type="button" class="plain capture" data-capture="start">取播放位置</button></label>
+      <label>结束（秒）<input id="timing-end" required type="number" step="any" min="0"><button type="button" class="plain capture" data-capture="end">取播放位置</button></label>
+    </div>
+    <p id="timing-error" class="error" role="status"></p>
+    <div class="form-footer"><button class="primary" type="submit">保存本句时间</button></div>
+  </form>
+</dialog>
+
+<dialog id="help-dialog">
+  <div class="dialog-head"><h2>键盘快捷键</h2><button class="plain icon-btn" data-close aria-label="关闭" data-icon="close"></button></div>
+  <dl><div><dt>播放 / 暂停</dt><dd><kbd>Space</kbd></dd></div><div><dt>上一句 / 下一句</dt><dd><kbd>←</kbd> <kbd>→</kbd></dd></div><div><dt>重播本句</dt><dd><kbd>R</kbd></dd></div><div><dt>单句循环</dt><dd><kbd>L</kbd></dd></div></dl>
+  <p class="form-note">在输入框中打字时，快捷键暂停响应。</p>
+</dialog>
+<dialog id="quiz-dialog">
+  <div class="dialog-head"><h2 id="quiz-heading">配套选择题</h2><button class="plain icon-btn" data-close aria-label="关闭" data-icon="close"></button></div>
+  <p class="form-intro">听完本段后作答。你也可以返回练习区重听。</p>
+  <form id="quiz-form">
+    <div id="quiz-questions"></div>
+    <p class="quiz-result" id="quiz-result" role="status" hidden></p>
+    <div class="form-footer"><button type="submit" class="primary">核对答案</button></div>
+  </form>
+</dialog>
+<template id="sentence-template"><button class="sentence"><span class="sentence-index"></span><span class="sentence-info"><strong></strong><small></small></span><span class="sentence-end"></span></button></template>
+</body>
+</html>
